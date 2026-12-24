@@ -1,51 +1,38 @@
 @echo off
-:: 设置 Go 编译器路径（如果 Go 已添加到系统 PATH 中，可以省略此行）
-:: set PATH=C:\Go\bin;%PATH%
+setlocal
+cd /d "%~dp0"
 
-:: 清屏
-cls
+echo ========================================
+echo   GoPing - Windows GUI Build
+echo ========================================
+echo.
 
-:: 检查是否安装了 Go
 where go >nul 2>&1
-if %ERRORLEVEL% neq 0 (
-    echo Go 编译器未安装或未添加到 PATH 中，请先安装 Go。
+if errorlevel 1 (
+    echo [ERROR] Go is not installed or is not available in PATH.
+    echo Download it from https://go.dev/dl/
     pause
     exit /b 1
 )
 
-:: 创建输出目录
-if not exist "dist" (
-    mkdir dist
-)
+if not exist "dist" mkdir "dist"
 
-:: 定义目标平台和架构
-set "PLATFORMS=windows linux darwin"
-set "ARCH=amd64"
+echo [1/2] Resolving dependencies...
+go mod download
+if errorlevel 1 goto :failed
 
-:: 编译函数
-:build
-:: 根据平台设置可执行文件后缀
-set "EXT="
-if "%1"=="windows" set "EXT=.exe"
+echo [2/2] Building dist\GoPing.exe...
+go build -trimpath -ldflags="-H=windowsgui -s -w" -o "dist\GoPing.exe" .
+if errorlevel 1 goto :failed
 
-echo 正在编译 %1/%2 版本...
-set GOOS=%1
-set GOARCH=%2
-go build -o dist\goping_%1_%2%EXT% main.go
-if %ERRORLEVEL% neq 0 (
-    echo 编译 %1/%2 版本失败！
-    exit /b 1
-)
-echo 成功生成 dist\goping_%1_%2%EXT%
+echo.
+echo Build completed successfully: %CD%\dist\GoPing.exe
+echo.
+pause
 exit /b 0
 
-:: 开始编译
-echo 开始一键编译三个版本：Windows、Linux 和 macOS...
-for %%P in (%PLATFORMS%) do (
-    call :build %%P %ARCH%
-)
-
-:: 提示完成
+:failed
 echo.
-echo 编译完成！所有文件已保存到 dist 目录中。
+echo [ERROR] Build failed. Review the messages above.
 pause
+exit /b 1
