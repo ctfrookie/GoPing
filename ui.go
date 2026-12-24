@@ -1436,10 +1436,23 @@ func logoMark(gtx layout.Context, size unit.Dp) layout.Dimensions {
 		defer clip.Ellipse(image.Rect(x-radius, y-radius, x+radius, y+radius)).Push(gtx.Ops).Pop()
 		paint.Fill(gtx.Ops, c)
 	}
-	drawCircle(center-pixels/5, center, pixels/12, colorSurface)
-	drawCircle(center+pixels/5, center-pixels/5, pixels/12, colorSurface)
-	drawCircle(center+pixels/5, center+pixels/5, pixels/12, colorSurface)
+	drawRing := func(radius int) {
+		path := clip.Ellipse(image.Rect(center-radius, center-radius, center+radius, center+radius)).Path(gtx.Ops)
+		paint.FillShape(gtx.Ops, colorSurface, clip.Stroke{Path: path, Width: float32(maxInt(1, pixels/17))}.Op())
+	}
+	drawRing(pixels * 11 / 34)
+	drawRing(pixels * 7 / 34)
+	drawCircle(center, center, maxInt(2, pixels/11), colorSurface)
+	drawCircle(pixels*26/34, pixels*9/34, maxInt(3, pixels/7), colorSurface)
+	drawCircle(pixels*26/34, pixels*9/34, maxInt(2, pixels/10), color.NRGBA{R: 89, G: 216, B: 163, A: 255})
 	return layout.Dimensions{Size: image.Pt(pixels, pixels)}
+}
+
+func maxInt(left, right int) int {
+	if left > right {
+		return left
+	}
+	return right
 }
 
 func emptyMark(gtx layout.Context, size unit.Dp) layout.Dimensions {

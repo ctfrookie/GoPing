@@ -6,6 +6,8 @@ GoPing 是一个轻量、直观的 IPv4 批量 Ping 桌面工具。所有探测�
 
 采用浅色工作台布局，将常用操作集中在一个窗口：
 
+应用使用原创“雷达 Ping”图标：紫色圆角底、白色信号波纹和绿色在线状态点。多尺寸图标已嵌入 Windows 程序及窗口标题栏。
+
 - 左侧导航展示应用状态与使用指南。
 - 顶部扫描面板支持目标、超时和并发设置。
 - 四个统计卡片实时显示已探测、在线主机、平均响应和扫描用时。
@@ -29,7 +31,9 @@ GoPing 是一个轻量、直观的 IPv4 批量 Ping 桌面工具。所有探测�
 
 ## 直接运行
 
-在 Windows 上运行：
+[从 GitHub 下载 Windows 桌面版 GoPing.exe](https://github.com/ctfrookie/GoPing/raw/refs/heads/main/dist/GoPing.exe)。
+
+也可以下载仓库后，在 Windows 上运行：
 
 ```text
 dist\GoPing.exe
@@ -98,6 +102,8 @@ ui.go            GUI、视觉样式与交互状态
 scanner.go       目标解析、并发 Ping、取消与 CSV 导出
 scanner_test.go  扫描核心回归测试
 matrix_test.go   矩阵分页与延迟配色测试
+assets/          SVG 源文件、PNG、ICO 与图标生成脚本
+rsrc_windows.syso Windows 图标资源（构建时自动链接）
 build.bat        Windows 构建脚本
 ```
 
