@@ -572,24 +572,15 @@ func openInFileManager(path string) {
 
 func (g *gui) layout(gtx layout.Context) layout.Dimensions {
 	paint.Fill(gtx.Ops, colorBackground)
-	return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			gtx.Constraints.Min.X = gtx.Dp(184)
-			gtx.Constraints.Max.X = gtx.Dp(184)
-			return g.layoutSidebar(gtx)
+	return layout.Stack{}.Layout(gtx,
+		layout.Expanded(func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Top: 16, Bottom: 14, Left: 16, Right: 16}.Layout(gtx, g.layoutContent)
 		}),
-		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return layout.Stack{}.Layout(gtx,
-				layout.Expanded(func(gtx layout.Context) layout.Dimensions {
-					return layout.Inset{Top: 22, Bottom: 18, Left: 22, Right: 22}.Layout(gtx, g.layoutContent)
-				}),
-				layout.Expanded(func(gtx layout.Context) layout.Dimensions {
-					if !g.about {
-						return layout.Dimensions{Size: gtx.Constraints.Max}
-					}
-					return g.layoutAbout(gtx)
-				}),
-			)
+		layout.Expanded(func(gtx layout.Context) layout.Dimensions {
+			if !g.about {
+				return layout.Dimensions{Size: gtx.Constraints.Max}
+			}
+			return g.layoutAbout(gtx)
 		}),
 	)
 }
@@ -688,103 +679,107 @@ func (g *gui) layoutSidebar(gtx layout.Context) layout.Dimensions {
 func (g *gui) layoutContent(gtx layout.Context) layout.Dimensions {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(g.layoutHeader),
-		layout.Rigid(layout.Spacer{Height: 16}.Layout),
-		layout.Rigid(g.layoutConfig),
 		layout.Rigid(layout.Spacer{Height: 12}.Layout),
+		layout.Rigid(g.layoutConfig),
+		layout.Rigid(layout.Spacer{Height: 10}.Layout),
 		layout.Rigid(g.layoutStats),
-		layout.Rigid(layout.Spacer{Height: 16}.Layout),
+		layout.Rigid(layout.Spacer{Height: 10}.Layout),
 		layout.Flexed(1, g.layoutResults),
 	)
 }
 
 func (g *gui) layoutHeader(gtx layout.Context) layout.Dimensions {
 	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return logoMark(gtx, 30) }),
+		layout.Rigid(layout.Spacer{Width: 9}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			label := material.Label(g.theme, 20, "GoPing")
+			label.Font.Weight = font.Bold
+			label.Color = colorInk
+			return label.Layout(gtx)
+		}),
+		layout.Rigid(layout.Spacer{Width: 10}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return mutedLabel(gtx, g.theme, 11, "主机发现")
+		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					label := material.Label(g.theme, 26, "主机发现")
-					label.Font.Weight = font.Bold
-					label.Color = colorInk
-					return label.Layout(gtx)
-				}),
-				layout.Rigid(layout.Spacer{Height: 5}.Layout),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return mutedLabel(gtx, g.theme, 13, "快速了解网络中的每一台在线设备。")
-				}),
-			)
+			return layout.Dimensions{Size: image.Pt(gtx.Constraints.Min.X, 1)}
 		}),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return pill(gtx, g.theme, "IPv4  ·  ICMP", colorPrimaryBg, colorPrimary)
+		}),
+		layout.Rigid(layout.Spacer{Width: 12}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return g.aboutButton.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return mutedLabel(gtx, g.theme, 11, "使用指南")
+			})
 		}),
 	)
 }
 
 func (g *gui) layoutConfig(gtx layout.Context) layout.Dimensions {
 	return surface(gtx, colorSurface, colorBorder, 12, func(gtx layout.Context) layout.Dimensions {
-		return layout.UniformInset(16).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return layout.UniformInset(12).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-							label := material.Label(g.theme, 14, "扫描目标")
-							label.Font.Weight = font.SemiBold
-							return label.Layout(gtx)
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							gtx.Constraints.Min.X = gtx.Dp(34)
+							return mutedLabel(gtx, g.theme, 11, "目标")
 						}),
+						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+							return inputField(gtx, g.theme, &g.targets, "IPv4 / CIDR，例如 192.168.1.0/24", g.scanning)
+						}),
+						layout.Rigid(layout.Spacer{Width: 10}.Layout),
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 							return g.detect.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-								label := material.Label(g.theme, 12, "识别本机网段  ↗")
+								label := material.Label(g.theme, 11, "本机网段")
 								label.Color = colorPrimary
 								return label.Layout(gtx)
 							})
 						}),
-					)
-				}),
-				layout.Rigid(layout.Spacer{Height: 10}.Layout),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return inputField(gtx, g.theme, &g.targets, "192.168.1.0/24，或多个 IPv4 地址", g.scanning)
-				}),
-				layout.Rigid(layout.Spacer{Height: 14}.Layout),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							gtx.Constraints.Min.X = gtx.Dp(180)
-							gtx.Constraints.Max.X = gtx.Dp(180)
-							return g.smallInput(gtx, "超时时间（ms）", &g.timeout, "800")
-						}),
-						layout.Rigid(layout.Spacer{Width: 14}.Layout),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							gtx.Constraints.Min.X = gtx.Dp(180)
-							gtx.Constraints.Max.X = gtx.Dp(180)
-							return g.smallInput(gtx, "并发数（1–500）", &g.concurrency, "100")
-						}),
-						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-							return layout.Dimensions{Size: image.Pt(gtx.Constraints.Min.X, 1)}
-						}),
+						layout.Rigid(layout.Spacer{Width: 12}.Layout),
 						layout.Rigid(g.layoutStartButton),
 					)
 				}),
 				layout.Rigid(layout.Spacer{Height: 10}.Layout),
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return mutedLabel(gtx, g.theme, 10, "支持 IPv4、CIDR，使用逗号或空格分隔  ·  单次最多 65,536 个地址")
+					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return g.compactInput(gtx, "超时(ms)", &g.timeout, 76)
+						}),
+						layout.Rigid(layout.Spacer{Width: 12}.Layout),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return g.compactInput(gtx, "并发", &g.concurrency, 64)
+						}),
+						layout.Rigid(layout.Spacer{Width: 16}.Layout),
+						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+							return mutedLabel(gtx, g.theme, 9, "支持多目标，逗号或空格分隔")
+						}),
+					)
 				}),
 			)
 		})
 	})
 }
 
-func (g *gui) smallInput(gtx layout.Context, title string, editor *widget.Editor, hint string) layout.Dimensions {
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+func (g *gui) compactInput(gtx layout.Context, title string, editor *widget.Editor, width unit.Dp) layout.Dimensions {
+	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return mutedLabel(gtx, g.theme, 10, title) }),
-		layout.Rigid(layout.Spacer{Height: 5}.Layout),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return inputField(gtx, g.theme, editor, hint, g.scanning) }),
+		layout.Rigid(layout.Spacer{Width: 6}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints.Min.X = gtx.Dp(width)
+			gtx.Constraints.Max.X = gtx.Dp(width)
+			return inputField(gtx, g.theme, editor, "", g.scanning)
+		}),
 	)
 }
 
 func (g *gui) layoutStartButton(gtx layout.Context) layout.Dimensions {
-	caption := "开始扫描  →"
+	caption := "开始  →"
 	background := colorPrimary
 	if g.scanning {
-		caption = "停止扫描  ■"
+		caption = "停止  ■"
 		background = colorRed
 	}
 	button := material.Button(g.theme, &g.start, caption)
@@ -793,7 +788,7 @@ func (g *gui) layoutStartButton(gtx layout.Context) layout.Dimensions {
 	button.CornerRadius = 8
 	button.TextSize = 14
 	button.Font.Weight = font.SemiBold
-	button.Inset = layout.Inset{Top: 13, Bottom: 13, Left: 22, Right: 22}
+	button.Inset = layout.Inset{Top: 9, Bottom: 9, Left: 16, Right: 16}
 	return button.Layout(gtx)
 }
 
@@ -807,11 +802,7 @@ func (g *gui) layoutStats(gtx layout.Context) layout.Dimensions {
 		}
 		elapsed = end.Sub(g.started)
 	}
-	progress := fmt.Sprintf("%d", g.progress)
-	subProgress := "等待开始扫描"
-	if g.total > 0 {
-		subProgress = fmt.Sprintf("共 %d 个目标", g.total)
-	}
+	progress := fmt.Sprintf("%d/%d", g.progress, g.total)
 	avg := "—"
 	if alive > 0 {
 		avg = formatLatency(g.averageLatency())
@@ -820,21 +811,38 @@ func (g *gui) layoutStats(gtx layout.Context) layout.Dimensions {
 	if !g.started.IsZero() {
 		duration = formatDuration(elapsed)
 	}
-	return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
-		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return statCard(gtx, g.theme, "已探测", progress, subProgress, colorPrimary)
-		}),
-		layout.Rigid(layout.Spacer{Width: 12}.Layout),
-		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return statCard(gtx, g.theme, "在线主机", strconv.Itoa(alive), "可访问的设备", colorGreen)
-		}),
-		layout.Rigid(layout.Spacer{Width: 12}.Layout),
-		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return statCard(gtx, g.theme, "平均响应", avg, "在线主机平均值", colorAmber)
-		}),
-		layout.Rigid(layout.Spacer{Width: 12}.Layout),
-		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return statCard(gtx, g.theme, "扫描用时", duration, "实时计时", colorMuted)
+	return surface(gtx, colorSurface, colorBorder, 10, func(gtx layout.Context) layout.Dimensions {
+		return layout.Inset{Top: 9, Bottom: 9, Left: 14, Right: 14}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return compactStat(gtx, g.theme, "已探测", progress, colorPrimary)
+				}),
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return compactStat(gtx, g.theme, "在线", strconv.Itoa(alive), colorGreen)
+				}),
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return compactStat(gtx, g.theme, "平均", avg, colorAmber)
+				}),
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return compactStat(gtx, g.theme, "用时", duration, colorMuted)
+				}),
+			)
+		})
+	})
+}
+
+func compactStat(gtx layout.Context, theme *material.Theme, title, value string, accent color.NRGBA) layout.Dimensions {
+	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return statusDot(gtx, accent, 5) }),
+		layout.Rigid(layout.Spacer{Width: 6}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return mutedLabel(gtx, theme, 10, title) }),
+		layout.Rigid(layout.Spacer{Width: 7}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			label := material.Label(theme, 12, value)
+			label.Font.Weight = font.SemiBold
+			label.Color = colorInk
+			label.MaxLines = 1
+			return label.Layout(gtx)
 		}),
 	)
 }
@@ -898,15 +906,11 @@ func (g *gui) layoutResultToolbar(gtx layout.Context) layout.Dimensions {
 			if g.view == viewList {
 				title = "扫描结果"
 			}
-			label := material.Label(g.theme, 16, title)
+			label := material.Label(g.theme, 14, title)
 			label.Font.Weight = font.SemiBold
 			return label.Layout(gtx)
 		}),
-		layout.Rigid(layout.Spacer{Width: 8}.Layout),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return mutedLabel(gtx, g.theme, 11, fmt.Sprintf("%d 个结果", len(g.results)))
-		}),
-		layout.Rigid(layout.Spacer{Width: 18}.Layout),
+		layout.Rigid(layout.Spacer{Width: 12}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return g.viewButton(gtx, 0, "矩阵") }),
 		layout.Rigid(layout.Spacer{Width: 4}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return g.viewButton(gtx, 1, "列表") }),
@@ -938,9 +942,9 @@ func (g *gui) layoutResultToolbar(gtx layout.Context) layout.Dimensions {
 			if g.view == viewMatrix {
 				return layout.Dimensions{}
 			}
-			caption := "按 IP 排序"
+			caption := "IP 排序"
 			if g.sortMode == sortIP {
-				caption = "按响应排序"
+				caption = "响应排序"
 			}
 			button := material.Button(g.theme, &g.sortButton, caption)
 			button.Color = colorMuted
